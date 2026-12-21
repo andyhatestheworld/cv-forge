@@ -1,0 +1,8 @@
+# CV Forge exports hold personal data: never commit them
+cvforge_*.json
+cvforge_*.md
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini

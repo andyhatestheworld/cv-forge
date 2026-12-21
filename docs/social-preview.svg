@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="cv-forge: a CV builder that lives entirely in your browser">
+  <!-- GitHub social preview (Settings > General > Social preview).
+       Everything that matters stays inside the 80px safe border. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#16213a"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6f8fb"/>
+      <stop offset=".6" stop-color="#eceff4"/>
+      <stop offset="1" stop-color="#d3d9e3"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, Menlo, monospace">
+    <text x="118" y="290" font-size="84" font-weight="700" fill="#e6edf3">cv-forge</text>
+    <text x="122" y="352" font-size="27" fill="#9198a1">a CV builder that lives</text>
+    <text x="122" y="390" font-size="27" fill="#9198a1">entirely in your browser</text>
+  </g>
+
+  <!-- the second A4 sheet, behind -->
+  <g transform="translate(892 112) rotate(4) scale(1.32)">
+    <rect x="4" y="10" width="186" height="263" rx="4" fill="#000" fill-opacity=".5" filter="url(#soft)"/>
+    <rect width="186" height="263" rx="4" fill="url(#paper)"/>
+    <path d="M16 22h120" stroke="#1a2744" stroke-width="4" stroke-linecap="round"/>
+    <path d="M16 46h154" stroke="#c8ccda" stroke-width="1.2"/>
+    <g stroke="#9aa3b5" stroke-width="2.2" stroke-linecap="round">
+      <path d="M16 62h70M16 74h150M16 84h138M16 94h146"/>
+      <path d="M16 118h70M16 130h150M16 140h128M16 150h142"/>
+      <path d="M16 174h70M16 186h150M16 196h134M16 206h146M16 216h110"/>
+    </g>
+    <g stroke="#2e4480" stroke-width="2.6" stroke-linecap="round"><path d="M16 62h50M16 118h50M16 174h50"/></g>
+  </g>
+
+  <!-- the first A4 sheet, in front -->
+  <g transform="translate(668 124) rotate(-4) scale(1.32)">
+    <rect x="4" y="10" width="186" height="263" rx="4" fill="#000" fill-opacity=".55" filter="url(#soft)"/>
+    <rect width="186" height="263" rx="4" fill="url(#paper)"/>
+    <path d="M16 24h96" stroke="#1a2744" stroke-width="7" stroke-linecap="round"/>
+    <g stroke="#9aa3b5" stroke-width="2" stroke-linecap="round"><path d="M16 40h50M16 49h58M16 58h44M80 40h40M80 49h46M80 58h36"/></g>
+    <rect x="140" y="14" width="30" height="36" rx="2" fill="#dfe3ec" stroke="#c8ccda" stroke-width="1.2"/>
+    <circle cx="155" cy="27" r="6" fill="#b9c2d3"/>
+    <path d="M145 46a10 8 0 0 1 20 0" fill="#b9c2d3"/>
+    <path d="M16 70h154" stroke="#1a2744" stroke-width="1.8"/>
+    <g stroke="#2e4480" stroke-width="2.6" stroke-linecap="round"><path d="M16 86h56M16 132h64M16 204h48"/></g>
+    <path d="M16 92h154M16 138h154M16 210h154" stroke="#c8ccda" stroke-width="1"/>
+    <g stroke="#9aa3b5" stroke-width="2" stroke-linecap="round">
+      <path d="M16 104h150M16 114h120"/>
+      <path d="M16 150h74M16 162h146M16 172h138M16 182h150"/>
+      <path d="M16 222h66M16 234h146M16 244h126"/>
+    </g>
+    <path d="M140 150h30" stroke="#b5bccb" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, Menlo, monospace" font-size="17" fill="#9198a1" text-anchor="middle">
+    <text x="798" y="536">page 1 of 2</text>
+    <text x="1030" y="536">page 2 of 2</text>
+  </g>
+</svg>

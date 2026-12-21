@@ -6,14 +6,14 @@
 * { box-sizing: border-box; }
 
 :root {
-    --app-bg:      #161513;
-    --panel-bg:    #1e1c19;
-    --panel-bg-2:  #26231e;
-    --panel-line:  #3a352d;
-    --panel-ink:   #ede9e1;
-    --panel-muted: #a69d8d;
-    --accent:      #e08e2e;
-    --accent-soft: #7a4d15;
+    --app-bg:      #0d1117;
+    --panel-bg:    #131a24;
+    --panel-bg-2:  #1a2230;
+    --panel-line:  #2a3546;
+    --panel-ink:   #e6edf3;
+    --panel-muted: #8f9bad;
+    --accent:      #4493f8;
+    --accent-soft: #1d4b8a;
     --danger:      #c25563;
 }
 
@@ -103,7 +103,8 @@ body { display: flex; flex-direction: column; }
 .tb-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
 
 .tb-primary { background: var(--accent-soft); border-color: var(--accent); }
-.tb-primary:hover { background: var(--accent); }
+/* a deeper blue than --accent, so the white label stays readable */
+.tb-primary:hover { background: #2b74d4; color: #fff; }
 
 .tb-danger:hover { background: var(--danger); border-color: var(--danger); }
 
@@ -162,13 +163,36 @@ body { display: flex; flex-direction: column; }
 
 .editor details[open] summary::before { transform: rotate(90deg); }
 
-.editor summary .sum-actions {
-    margin-left: auto;
-    display: flex;
-    gap: 4px;
+/* a reorderable section: its buttons come before the <details> in the
+   markup (never inside <summary>) and are laid over the title row */
+.ed-sec { position: relative; --sum-h: 41px; }
+
+/* the title row and the button strip share one height, so they line up */
+.ed-sec > details > summary {
+    box-sizing: border-box;
+    min-height: var(--sum-h);
+    padding-right: 104px;  /* room for the buttons */
 }
 
-.editor summary .mini-btn[disabled] {
+.ed-sec .sum-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sec-actions {
+    position: absolute;
+    top: 1px;              /* the details border */
+    right: 13px;
+    height: var(--sum-h);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 1;
+}
+
+.sec-actions .mini-btn[disabled] {
     opacity: 0.35;
     cursor: default;
 }
@@ -323,10 +347,38 @@ body { display: flex; flex-direction: column; }
     cursor: pointer;
 }
 
-.add-btn:hover { border-color: var(--accent); background: rgba(224,142,46,0.08); }
+.add-btn:hover { border-color: var(--accent); background: rgba(68,147,248,0.08); }
 
 /* contacts */
+/* "saved automatically" note at the top of the editor */
+.ed-save-note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 2px 10px;
+    font-size: 12px;
+    color: var(--panel-muted);
+}
+
+.ed-save-note svg { width: 13px; height: 13px; color: #3fb950; flex-shrink: 0; }
+
 .ed-contact { display: flex; gap: 6px; align-items: center; margin-bottom: 7px; }
+
+/* in a narrow editor (the 400px side panel, or a phone) a contact line
+   takes two rows: icon + text + delete, then the link under them,
+   instead of four fields squeezed into one row */
+.editor { container: editor / inline-size; }
+
+@container editor (max-width: 520px) {
+    .ed-contact {
+        display: grid;
+        grid-template-columns: auto 92px 1fr auto;
+        row-gap: 5px;
+        margin-bottom: 11px;
+    }
+    .ed-contact .contact-link { grid-column: 2 / 4; grid-row: 2; }
+    .ed-contact .mini-btn.del { grid-column: 4; grid-row: 1; }
+}
 .ed-contact select { width: 92px; flex-shrink: 0; }
 .ed-contact input { flex: 1; min-width: 0; }
 .ed-contact input.contact-link { flex: 0.8; }
@@ -369,11 +421,14 @@ body { display: flex; flex-direction: column; }
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    border: 2px solid transparent;
+    /* a faint ring, so the dark themes (navy, ocean...) stand out
+       from the dark blue panel behind them */
+    border: 2px solid rgba(255, 255, 255, 0.22);
     cursor: pointer;
     padding: 0;
 }
 
+.swatch:hover { border-color: rgba(255, 255, 255, 0.5); }
 .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
 
 /* custom color picker swatch */
@@ -422,6 +477,27 @@ body { display: flex; flex-direction: column; }
 
 .ed-check input { accent-color: var(--accent); }
 
+/* custom section icon picker */
+.icon-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.icon-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--panel-muted);
+    background: var(--panel-bg-2);
+    border: 1px solid var(--panel-line);
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn:hover { color: var(--panel-ink); border-color: var(--accent); }
+.icon-btn.active { color: var(--accent); border-color: var(--accent); background: var(--panel-bg); }
+
 .ed-range { display: flex; align-items: center; gap: 10px; }
 .ed-range input[type="range"] { flex: 1; accent-color: var(--accent); }
 .ed-range output { font-size: 12px; color: var(--panel-muted); width: 40px; text-align: right; }
@@ -431,7 +507,7 @@ body { display: flex; flex-direction: column; }
     flex: 1;
     overflow: auto;
     padding: 26px 24px 60px;
-    background: #121009;
+    background: #0a0e14;
 }
 
 .cv-scale {
@@ -440,20 +516,37 @@ body { display: flex; flex-direction: column; }
     position: relative;
 }
 
-/* A4 page-break guides (screen only, one per printed page - see updatePageMarkers) */
-.page-marker {
+/* one printed A4 page: the print margins are its padding, so on screen
+   and on paper the text has exactly the same width and height.
+   app.js (paginate) fills the sheets; printing prints them one per page */
+.cv-sheet {
+    position: relative;
+    box-sizing: border-box;
+    width: 210mm;
+    height: 297mm;
+    padding: 10mm 12mm;
+    background: #ffffff;
+    box-shadow: 0 6px 40px rgba(0, 0, 0, 0.45);
+}
+
+.cv-sheet + .cv-sheet { margin-top: 34px; }
+
+/* "Page 1 of 2" in the gap under each sheet (screen only) */
+.cv-sheet::after {
+    content: attr(data-page);
     position: absolute;
-    left: -4px;
-    right: -4px;
-    border-top: 2px dashed rgba(194, 85, 99, 0.65);
-    color: rgba(194, 85, 99, 0.9);
-    font-size: 10px;
+    left: 0;
+    right: 0;
+    bottom: -24px;
+    text-align: center;
+    font-size: 11px;
     letter-spacing: 1px;
-    text-transform: uppercase;
-    padding-top: 3px;
-    text-align: right;
+    color: rgba(255, 255, 255, 0.45);
     pointer-events: none;
 }
+
+/* the content box entries are measured against */
+.cv-sheet-body { position: relative; }
 
 /* ════════════════════════════════════════════════════════
    CV DOCUMENT - theme colors set as CSS vars from app.js
@@ -469,11 +562,10 @@ body { display: flex; flex-direction: column; }
     --tag-bg:  #eef0f7;
     --fs:      13px;
 
-    width: 794px;              /* A4 @ 96dpi */
-    min-height: 1123px;
-    padding: 38px 42px 36px;
-    background: #ffffff;
-    box-shadow: 0 6px 40px rgba(0, 0, 0, 0.45);
+    width: 210mm;              /* holds the A4 sheets, one under the other */
+    /* a word or URL too long for its line breaks inside the page
+       instead of running past its right edge */
+    overflow-wrap: anywhere;
     font-size: var(--fs);
     font-weight: 400;
     line-height: 1.45;
@@ -512,6 +604,16 @@ body { display: flex; flex-direction: column; }
 }
 
 .cv-page .contact-grid span { display: flex; align-items: center; gap: 6px; }
+
+/* centered header (no photo): name centered, contacts wrap in centered rows */
+.cv-page header.header-centered { justify-content: center; text-align: center; }
+
+.cv-page header.header-centered .contact-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px 20px;
+}
 .cv-page .contact-grid a { color: var(--navy-mid); text-decoration: none; }
 
 .cv-page .contact-icon {
@@ -598,6 +700,9 @@ body { display: flex; flex-direction: column; }
     font-weight: 400;
 }
 
+/* two subheader lines in a row (education: institution + subtitle) sit tight */
+.cv-page .item-subheader + .item-subheader { margin-top: -5px; }
+
 .cv-page .item-subheader .location {
     color: var(--muted);
     font-style: normal;
@@ -673,12 +778,63 @@ body { display: flex; flex-direction: column; }
     }
 }
 
-/* toolbar shrinks in three steps as the window narrows:
-   1. buttons drop their labels, 2. secondary actions move into the
-   "..." menu, 3. the brand keeps only its icon */
+/* Edit / Preview switch: on a narrow screen the two panes take turns
+   filling it, instead of sharing it. Screen only: print always shows the CV */
+.view-tabs { display: none; }
+
+@media screen and (max-width: 900px) {
+    .view-tabs {
+        display: flex;
+        gap: 6px;
+        padding: 8px 12px;
+        background: var(--panel-bg);
+        border-bottom: 1px solid var(--panel-line);
+    }
+
+    .view-tabs button {
+        flex: 1;
+        padding: 8px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--panel-muted);
+        background: var(--panel-bg-2);
+        border: 1px solid var(--panel-line);
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .view-tabs button[aria-pressed="true"] {
+        color: var(--panel-ink);
+        background: var(--accent-soft);
+        border-color: var(--accent);
+    }
+
+    body[data-view="edit"] .editor { flex: 1; max-height: none; border-bottom: none; }
+
+    /* hidden but still laid out: the pagination keeps measuring the sheets */
+    body[data-view="edit"] .preview {
+        flex: 0 0 0;
+        height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
+
+    body[data-view="preview"] .editor { display: none; }
+}
+
+/* toolbar shrinks in four steps as the window narrows:
+   1. the "live CV builder" tagline goes, 2. buttons drop their labels,
+   3. secondary actions move into the "..." menu, 4. the brand keeps
+   only its icon */
+@media (max-width: 980px) {
+    .brand-sub { display: none; }
+}
+
 @media (max-width: 860px) {
     .toolbar { padding: 10px 12px; }
-    .brand-sub { display: none; }
     .tb-btn { padding: 7px 10px; }
     .tb-label { display: none; }
 }
@@ -724,11 +880,15 @@ body { display: flex; flex-direction: column; }
 /* fingers need a bigger grab area than a mouse pointer */
 @media (pointer: coarse) {
     .drag-handle { padding: 8px 7px; font-size: 16px; }
+    .ed-sec { --sum-h: 52px; } /* the bigger handle makes the title row taller */
 }
 
 /* ─── PRINT ───────────────────────────────────────────── */
 @media print {
-    @page { size: A4; margin: 10mm 12mm; }
+    /* no page margins: each .cv-sheet is a whole A4 page and carries the
+       margins itself, so the PDF is exactly the preview. (With no margin
+       left, Chrome also has nowhere to print its date/URL headers.) */
+    @page { size: A4; margin: 0; }
 
     html, body { background: #fff; height: auto; display: block; }
 
@@ -737,22 +897,19 @@ body { display: flex; flex-direction: column; }
     .workspace, .preview { display: block; overflow: visible; padding: 0; background: #fff; }
 
     .cv-scale { transform: none !important; width: auto !important; height: auto !important; }
-    .page-marker { display: none; }
 
-    .cv-page {
-        width: auto;
-        min-height: 0;
+    /* one sheet per page; a hair under 297mm so rounding never spills
+       a sheet onto an extra blank page */
+    .cv-sheet {
+        height: 296.5mm;
+        margin: 0 !important;
         box-shadow: none;
-        padding: 0;
+        break-after: page;
+        page-break-after: always;
     }
 
-    .cv-page .photo-area.empty { display: none; }
+    .cv-sheet:last-child { break-after: auto; page-break-after: auto; }
+    .cv-sheet::after { display: none; }
 
     .cv-page a { color: var(--navy-mid); }
-
-    /* keep entries and headings whole across page breaks */
-    .cv-page header,
-    .cv-page .item,
-    .cv-page h2 { break-inside: avoid; page-break-inside: avoid; }
-    .cv-page h2 { break-after: avoid; page-break-after: avoid; }
 }

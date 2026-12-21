@@ -8,6 +8,9 @@
 'use strict';
 
 const STORAGE_KEY = 'cvforge-data-v1';
+/* bumped when the data format changes; mergeWithDefaults is the place
+   to migrate older files */
+const STATE_VERSION = 1;
 
 /* ─── ICONS (stroke-style SVG, inherit currentColor) ──── */
 const ICONS = {
@@ -18,21 +21,48 @@ const ICONS = {
     linkedin: '<svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4V8h4v1.5"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>',
     globe:    '<svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>',
     car:      '<svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="7" width="22" height="10" rx="2"/><path d="M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+    cake:     '<svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-8a2 2 0 012-2h12a2 2 0 012 2v8"/><path d="M4 16c1.3 1 2.7 1 4 0s2.7-1 4 0 2.7 1 4 0 2.7-1 4 0"/><path d="M2 21h20"/><path d="M12 7v4"/><path d="M12 2.5c.8.9 1.2 1.6 1.2 2.2a1.2 1.2 0 01-2.4 0c0-.6.4-1.3 1.2-2.2z"/></svg>',
+    calendar: '<svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
     link:     '<svg class="contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>'
 };
 
 const ICON_LABELS = {
     phone: 'Phone', email: 'Email', pin: 'Location', github: 'GitHub',
-    linkedin: 'LinkedIn', globe: 'Website / Lang', car: 'License', link: 'Link'
+    linkedin: 'LinkedIn', globe: 'Globe', car: 'Car',
+    cake: 'Birthday', calendar: 'Calendar', link: 'Link'
 };
 
 const SECTION_ICONS = {
     summary:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0114 0v1"/></svg>',
     experience: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="12" stroke-width="3"/></svg>',
     education:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10l-10-6L2 10l10 6 10-6z"/><path d="M6 12v5c0 1.1 2.7 3 6 3s6-1.9 6-3v-5"/><line x1="22" y1="10" x2="22" y2="16"/></svg>',
-    projects:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    projects:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15a7 7 0 118 0c-.7.6-1 1.4-1 2.3v.2H9v-.2c0-.9-.3-1.7-1-2.3z"/><path d="M9.5 20.5h5"/><path d="M10.5 23h3"/></svg>',
     skills:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>',
     custom:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+};
+
+/* icons a custom section can pick (the built-in sections' icons included) */
+const sectionSvg = inner => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+
+const CUSTOM_ICONS = {
+    star:      SECTION_ICONS.custom,
+    award:     sectionSvg('<circle cx="12" cy="8" r="6"/><path d="M8.2 13.2L7 22l5-3 5 3-1.2-8.8"/>'),
+    heart:     sectionSvg('<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/>'),
+    globe:     sectionSvg('<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>'),
+    book:      sectionSvg('<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>'),
+    people:    sectionSvg('<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>'),
+    flag:      sectionSvg('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'),
+    music:     sectionSvg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+    briefcase: SECTION_ICONS.experience,
+    cap:       SECTION_ICONS.education,
+    bulb:      SECTION_ICONS.projects,
+    wrench:    SECTION_ICONS.skills
+};
+
+const CUSTOM_ICON_LABELS = {
+    star: 'Star', award: 'Award', heart: 'Heart', globe: 'Globe', book: 'Book',
+    people: 'People', flag: 'Flag', music: 'Music', briefcase: 'Briefcase',
+    cap: 'Graduation cap', bulb: 'Light bulb', wrench: 'Wrench'
 };
 
 /* ─── COLOR THEMES ────────────────────────────────────── */
@@ -53,11 +83,32 @@ const THEMES = {
 function customTheme(hex) {
     const { h, s, l } = hexToHsl(hex);
     return {
-        navy: hex,
-        mid:  hslToHex(h, s, Math.min(Math.max(l + 16, 30), 62)),
+        navy: readableOnWhite(hex),
+        mid:  readableOnWhite(hslToHex(h, s, Math.min(Math.max(l + 16, 30), 62))),
         rule: hslToHex(h, Math.min(s, 30), 84),
         tag:  hslToHex(h, Math.min(s, 40), 95)
     };
+}
+
+/* contrast of a color against the white page (WCAG formula, 1 to 21) */
+function contrastOnWhite(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const lin = c => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    const L = 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) + 0.0722 * lin(n & 255);
+    return 1.05 / (L + 0.05);
+}
+
+/* the CV's name, titles and links use the theme colors as text on white:
+   a custom color too light to read (white, yellow...) is darkened, keeping
+   its hue, until it reaches the 4.5:1 contrast WCAG asks for */
+function readableOnWhite(hex) {
+    if (contrastOnWhite(hex) >= 4.5) return hex;
+    const { h, s, l } = hexToHsl(hex);
+    for (let x = l - 2; x > 0; x -= 2) {
+        const c = hslToHex(h, s, x);
+        if (contrastOnWhite(c) >= 4.5) return c;
+    }
+    return '#000000';
 }
 
 function hexToHsl(hex) {
@@ -102,10 +153,12 @@ function safeLink(url) {
 /* ─── DEFAULT (EXAMPLE) DATA ──────────────────────────── */
 function defaultState() {
     return {
+        version: STATE_VERSION,
         theme: 'navy',
         customColor: '#1a2744',
         fontScale: 100,
         showIcons: true,
+        headerCenter: false,
         sectionOrder: ['summary', 'experience', 'education', 'projects', 'skills'],
         custom: [],
         personal: { name: 'Andrei Example', photo: '' },
@@ -141,12 +194,13 @@ function defaultState() {
             {
                 degree: "Bachelor's Degree: Computer Science",
                 institution: 'Politehnica University of Bucharest',
-                date: 'Oct. 2020 - Jul. 2024'
+                date: 'Oct. 2020 - Jul. 2024',
+                sub: ''
             }
         ],
         projects: [
             {
-                name: 'CV Forge', tech: 'HTML, CSS, JavaScript', date: '2026',
+                name: 'CV Forge', tech: 'HTML, CSS, JavaScript', date: '2026', sub: '',
                 links: 'github.com/andrei-example/cv-forge\nLive demo | cvforge.example.com',
                 bullets: 'Built a live CV builder with real-time A4 preview and print-to-PDF export.\nFeatures: photo upload, color themes, JSON import/export, localStorage autosave.'
             }
@@ -161,8 +215,6 @@ function defaultState() {
 }
 
 /* ─── STATE ───────────────────────────────────────────── */
-let state = loadState();
-
 function loadState() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -171,44 +223,143 @@ function loadState() {
     return defaultState();
 }
 
+/* ─── DATA VALIDATION ─────────────────────────────────── */
+/* Everything loaded from localStorage or an imported file passes through
+   mergeWithDefaults: the state is rebuilt field by field, so a broken or
+   hand-crafted file can neither crash the renderer nor inject markup. */
+
+const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/* own keys only: "constructor" or "__proto__" are not themes or icons */
+const hasKey = (obj, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
+
+/* any value -> string; objects and arrays become '' */
+const str = v => (typeof v === 'string' ? v
+    : (typeof v === 'number' || typeof v === 'boolean') ? String(v) : '');
+
+/* the fields each list entry keeps, all strings */
+const ITEM_FIELDS = {
+    contacts:   ['icon', 'text', 'link'],
+    experience: ['company', 'role', 'location', 'date', 'bullets'],
+    education:  ['degree', 'institution', 'date', 'sub'],
+    projects:   ['name', 'tech', 'date', 'sub', 'links', 'bullets'],
+    skills:     ['category', 'items'],
+    custom:     ['title', 'sub', 'date', 'links', 'bullets']
+};
+
+function cleanItems(list, kind) {
+    return list.filter(isPlainObject).map(x => {
+        const item = {};
+        for (const f of ITEM_FIELDS[kind]) item[f] = str(x[f]);
+        return item;
+    });
+}
+
+/* custom section ids end up in attributes and selectors: keep them plain */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/* true if a parsed file looks like CV Forge data at all */
+function looksLikeCvData(data) {
+    return isPlainObject(data) &&
+        Object.keys(defaultState()).some(k => k !== 'version' && k in data);
+}
+
 function mergeWithDefaults(data) {
     const base = defaultState();
-    if (!data || typeof data !== 'object') return base;
-    const merged = { ...base, ...data };
-    merged.personal = { ...base.personal, ...(data.personal || {}) };
-    merged.titles = { ...base.titles, ...(data.titles || {}) };
-    if (!THEMES[merged.theme] && merged.theme !== 'custom') merged.theme = base.theme;
-    if (!/^#[0-9a-fA-F]{6}$/.test(String(merged.customColor || ''))) merged.customColor = base.customColor;
-    merged.fontScale = Math.min(115, Math.max(85, Number(merged.fontScale) || 100));
-    merged.showIcons = merged.showIcons !== false;
-    if (!SAFE_PHOTO.test(String(merged.personal.photo || ''))) merged.personal.photo = '';
-    for (const key of ['contacts', 'experience', 'education', 'projects', 'skills']) {
-        if (!Array.isArray(merged[key])) merged[key] = base[key];
+    if (!isPlainObject(data)) return base;
+
+    const merged = { version: STATE_VERSION };
+
+    merged.theme = hasKey(THEMES, data.theme) || data.theme === 'custom' ? data.theme : base.theme;
+    merged.customColor = /^#[0-9a-fA-F]{6}$/.test(str(data.customColor)) ? data.customColor : base.customColor;
+    merged.fontScale = Math.min(115, Math.max(85, Number(data.fontScale) || 100));
+    merged.showIcons = data.showIcons !== false;
+    merged.headerCenter = data.headerCenter === true;
+
+    const personal = isPlainObject(data.personal) ? data.personal : {};
+    merged.personal = {
+        name: 'name' in personal ? str(personal.name) : base.personal.name,
+        photo: SAFE_PHOTO.test(str(personal.photo)) ? personal.photo : ''
+    };
+
+    const titles = isPlainObject(data.titles) ? data.titles : {};
+    merged.titles = {};
+    for (const k of Object.keys(base.titles)) {
+        merged.titles[k] = typeof titles[k] === 'string' ? titles[k] : base.titles[k];
     }
+
+    merged.summary = 'summary' in data ? str(data.summary) : base.summary;
+
+    for (const key of ['contacts', 'experience', 'education', 'projects', 'skills']) {
+        merged[key] = Array.isArray(data[key]) ? cleanItems(data[key], key) : base[key];
+    }
+    for (const c of merged.contacts) if (!hasKey(ICONS, c.icon)) c.icon = 'link';
+
+    /* custom sections: unsafe or duplicate ids get a fresh one,
+       remembered so the saved section order still finds them */
+    const builtIn = Object.keys(base.titles);
+    const renamed = new Map();
+    const usedIds = new Set();
     merged.custom = (Array.isArray(data.custom) ? data.custom : [])
-        .filter(c => c && typeof c === 'object' && c.id)
-        .map(c => ({
-            id: String(c.id),
-            title: c.title || 'Section',
-            items: Array.isArray(c.items) ? c.items : []
-        }));
-    // section order: keep only known keys, append anything missing
-    const valid = [...Object.keys(base.titles), ...merged.custom.map(c => c.id)];
-    const order = (Array.isArray(data.sectionOrder) ? data.sectionOrder : base.sectionOrder)
-        .filter(k => valid.includes(k));
+        .filter(isPlainObject)
+        .map((c, i) => {
+            const oldId = str(c.id);
+            let id = oldId;
+            if (!SAFE_ID.test(id) || builtIn.includes(id) || usedIds.has(id)) {
+                id = `custom-${Date.now().toString(36)}-${i}`;
+                // only a malformed id is remapped in the order: a duplicate
+                // or built-in id already belongs to another section
+                if (oldId && !SAFE_ID.test(oldId) && !renamed.has(oldId)) renamed.set(oldId, id);
+            }
+            usedIds.add(id);
+            return {
+                id,
+                title: str(c.title), // empty is fine: sectionTitle() shows "Custom section"
+                icon: hasKey(CUSTOM_ICONS, c.icon) ? c.icon : 'star',
+                items: Array.isArray(c.items) ? cleanItems(c.items, 'custom') : []
+            };
+        });
+
+    /* section order: known keys only, each once, append anything missing */
+    const valid = [...builtIn, ...merged.custom.map(c => c.id)];
+    const order = [];
+    for (const raw of (Array.isArray(data.sectionOrder) ? data.sectionOrder : base.sectionOrder)) {
+        const k = renamed.get(str(raw)) || str(raw);
+        if (valid.includes(k) && !order.includes(k)) order.push(k);
+    }
     for (const k of valid) if (!order.includes(k)) order.push(k);
     merged.sectionOrder = order;
+
     return merged;
 }
 
+/* created only now: loadState needs every validation helper above */
+let state = loadState();
+
 let saveTimer = null;
+
+function writeState() {
+    saveTimer = null;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) { console.warn('Could not save to localStorage:', e); }
+}
+
 function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        catch (e) { console.warn('Could not save to localStorage:', e); }
-    }, 300);
+    saveTimer = setTimeout(writeState, 300);
 }
+
+/* write a pending save right away when the tab is hidden or closed,
+   so the last keystrokes are never lost */
+function flushSave() {
+    if (saveTimer === null) return;
+    clearTimeout(saveTimer);
+    writeState();
+}
+window.addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSave();
+});
 
 /* ─── UNDO / REDO ─────────────────────────────────────── */
 const HISTORY_MAX = 100;
@@ -321,12 +472,15 @@ function renderPreview() {
     }).join('');
 
     const photoSrc = SAFE_PHOTO.test(state.personal.photo || '') ? state.personal.photo : '';
-    const photo = photoSrc
-        ? `<div class="photo-area"><img src="${esc(photoSrc)}" alt="${esc(state.personal.name)}"></div>`
-        : `<div class="photo-area empty">Photo<br>(optional)</div>`;
+    /* a centered header has no photo beside it: the photo stays saved,
+       it is just not shown. Without a photo nothing is drawn either:
+       the preview shows only what will be printed */
+    const centered = state.headerCenter;
+    const photo = centered || !photoSrc ? ''
+        : `<div class="photo-area"><img src="${esc(photoSrc)}" alt="${esc(state.personal.name)}"></div>`;
 
     let html = `
-    <header>
+    <header${centered ? ' class="header-centered"' : ''}>
         <div class="header-info">
             <h1>${esc(state.personal.name) || '&nbsp;'}</h1>
             <div class="contact-grid">${contacts}</div>
@@ -336,25 +490,73 @@ function renderPreview() {
 
     for (const key of state.sectionOrder) html += sectionPreview(key);
 
-    cvPage.innerHTML = html;
-    updatePageMarkers();
+    paginate(html);
     fitPreview();
 }
 
-/* dashed guides where each printed A4 page ends */
-const PAGE_CONTENT_H = 1047; // 297mm − 2×10mm print margins @ 96dpi
-const PAGE_PAD_TOP = 38;     // .cv-page top padding
+/* ─── PAGINATION ──────────────────────────────────────────
+   The preview is cut into real A4 sheets (210 × 297 mm, the print
+   margins inside them as padding), and printing prints exactly those
+   sheets, one per page (see @media print). So the preview is the PDF.
+   Entries never split across sheets, and a section title always moves
+   to the next sheet together with its first entry. */
+const MM = 96 / 25.4;                            // CSS px per mm
+const PAGE_W = 210 * MM;
+const SHEET_BODY_H = Math.floor(277 * MM) - 2;   // 297mm - 2×10mm margins, less a rounding safety
 
-function updatePageMarkers() {
-    cvScale.querySelectorAll('.page-marker').forEach(m => m.remove());
-    const h = cvPage.offsetHeight;
-    for (let n = 1; PAGE_PAD_TOP + n * PAGE_CONTENT_H < h + 40; n++) {
-        const m = document.createElement('div');
-        m.className = 'page-marker';
-        m.style.top = (PAGE_PAD_TOP + n * PAGE_CONTENT_H) + 'px';
-        m.textContent = `A4 page ${n} ends here`;
-        cvScale.appendChild(m);
+function newSheet() {
+    const sheet = document.createElement('div');
+    sheet.className = 'cv-sheet';
+    const body = document.createElement('div');
+    body.className = 'cv-sheet-body';
+    sheet.appendChild(body);
+    cvPage.appendChild(sheet);
+    return body;
+}
+
+function paginate(html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    cvPage.textContent = '';
+
+    let body = newSheet();
+    /* bottom edge of an element, measured from the top of its sheet's
+       content box (.cv-sheet-body is the positioned ancestor) */
+    const fits = el => el.offsetTop + el.offsetHeight <= SHEET_BODY_H;
+
+    for (const node of [...tpl.content.children]) {
+        if (node.tagName !== 'SECTION') { body.appendChild(node); continue; } // the header
+
+        const heading = node.querySelector(':scope > h2');
+        const units = [...node.children].filter(c => c !== heading);
+        let part = null; // this section's element on the current sheet
+
+        units.forEach((unit, i) => {
+            const put = () => {
+                if (!part || part.parentNode !== body) {
+                    part = node.cloneNode(false); // same tag + data-key, no children
+                    body.appendChild(part);
+                    if (i === 0 && heading) part.appendChild(heading);
+                }
+                part.appendChild(unit);
+            };
+
+            const sheetWasEmpty = !body.firstChild;
+            put();
+            if (fits(unit) || sheetWasEmpty) return; // an over-tall entry alone on a sheet stays
+
+            /* doesn't fit: take it back (with the title, if it was this
+               section's first entry) and start the next sheet with it */
+            unit.remove();
+            if (!part.children.length || (part.children.length === 1 && part.firstChild === heading)) part.remove();
+            body = newSheet();
+            part = null;
+            put();
+        });
     }
+
+    const sheets = cvPage.children;
+    [...sheets].forEach((s, i) => { s.dataset.page = `Page ${i + 1} of ${sheets.length}`; });
 }
 
 function sectionPreview(key) {
@@ -389,6 +591,7 @@ function sectionPreview(key) {
                 <span class="date">${esc(x.date)}</span>
             </div>
             <div class="item-subheader"><span>${esc(x.institution)}</span></div>
+            ${(x.sub || '').trim() ? `<div class="item-subheader"><span>${esc(x.sub)}</span></div>` : ''}
         </div>`).join(''));
     }
 
@@ -400,6 +603,7 @@ function sectionPreview(key) {
                 <span>${esc(x.name)} ${x.tech ? `<span class="tech">(${esc(x.tech)})</span>` : ''}</span>
                 <span class="date">${esc(x.date)}</span>
             </div>
+            ${(x.sub || '').trim() ? `<div class="item-subheader"><span>${esc(x.sub)}</span></div>` : ''}
             ${linkRow(x.links)}
             ${ulOf(x.bullets)}
         </div>`).join(''));
@@ -418,21 +622,33 @@ function sectionPreview(key) {
     const c = state.custom.find(x => x.id === key);
     if (!c) return '';
     const items = c.items.filter(x =>
-        (x.title || '').trim() || (x.sub || '').trim() || (x.date || '').trim() || bulletList(x.bullets).length);
+        (x.title || '').trim() || (x.sub || '').trim() || (x.date || '').trim() ||
+        bulletList(x.links).length || bulletList(x.bullets).length);
     if (!items.length) return '';
-    return `<section data-key="${esc(key)}"><h2>${state.showIcons ? SECTION_ICONS.custom : ''}${esc(c.title)}</h2>${items.map(x => `
+    return `<section data-key="${esc(key)}"><h2>${state.showIcons ? (CUSTOM_ICONS[c.icon] || CUSTOM_ICONS.star) : ''}${esc(sectionTitle(key))}</h2>${items.map(x => `
         <div class="item">
             <div class="item-header">
                 <span>${esc(x.title)}</span>
                 <span class="date">${esc(x.date)}</span>
             </div>
             ${(x.sub || '').trim() ? `<div class="item-subheader"><span>${esc(x.sub)}</span></div>` : ''}
+            ${linkRow(x.links)}
             ${ulOf(x.bullets)}
         </div>`).join('')}</section>`;
 }
 
+const DEFAULT_TITLES = defaultState().titles;
+
+/* a section's title as printed: an emptied title field falls back to the
+   default name, so the CV never shows a blank heading */
+function sectionTitle(key) {
+    const c = state.custom.find(x => x.id === key);
+    if (c) return c.title.trim() || 'Custom section';
+    return (state.titles[key] || '').trim() || DEFAULT_TITLES[key];
+}
+
 function section(key, inner) {
-    return `<section data-key="${key}"><h2>${state.showIcons ? SECTION_ICONS[key] : ''}${esc(state.titles[key])}</h2>${inner}</section>`;
+    return `<section data-key="${esc(key)}"><h2>${state.showIcons ? SECTION_ICONS[key] : ''}${esc(sectionTitle(key))}</h2>${inner}</section>`;
 }
 
 function ulOf(bullets) {
@@ -443,26 +659,36 @@ function ulOf(bullets) {
 /* scale the A4 page down to fit narrow preview panes */
 function fitPreview() {
     const available = previewEl.clientWidth - 48;
-    const scale = Math.min(1, available / 794);
+    const scale = Math.min(1, available / PAGE_W);
     cvScale.style.transform = `scale(${scale})`;
-    cvScale.style.width = (794 * scale) + 'px';
+    cvScale.style.width = (PAGE_W * scale) + 'px';
     cvScale.style.height = (cvPage.offsetHeight * scale) + 'px';
 }
 
 window.addEventListener('resize', fitPreview);
 
+/* brief accent outline on an editor block: shows where a click-to-edit
+   jump landed, or which block was just moved */
+function flash(el) {
+    if (!el) return;
+    el.classList.remove('ed-flash');
+    void el.offsetWidth; // restart the animation if it is still running
+    el.classList.add('ed-flash');
+    setTimeout(() => el.classList.remove('ed-flash'), 1400);
+}
+
 /* ─── CLICK-TO-EDIT (preview → editor) ────────────────── */
 /* open the editor panel for secKey, scroll to (and flash) the
    matching control; findTarget picks an element inside the panel */
 function revealEditor(secKey, findTarget, focusSel) {
-    const details = editorEl.querySelector(`details[data-sec="${secKey}"]`);
+    const details = editorEl.querySelector(`details[data-sec="${CSS.escape(secKey)}"]`);
     if (!details) return;
+    setView('edit'); // on a phone, the click came from the Preview view
     details.open = true;
     openSections.add(secKey);
     const target = (findTarget && findTarget(details)) || details;
     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    target.classList.add('ed-flash');
-    setTimeout(() => target.classList.remove('ed-flash'), 1400);
+    flash(target);
     if (focusSel) {
         const inp = target.querySelector(focusSel) || details.querySelector(focusSel);
         if (inp) inp.focus({ preventScroll: true });
@@ -499,7 +725,9 @@ cvPage.addEventListener('click', e => {
 
     const row = e.target.closest('.item, .skill-cat');
     if (row) {
-        const i = [...sec.querySelectorAll('.item, .skill-cat')].indexOf(row);
+        // a section can continue on the next sheet: count across all its parts
+        const rows = cvPage.querySelectorAll(`section[data-key="${CSS.escape(key)}"] :is(.item, .skill-cat)`);
+        const i = [...rows].indexOf(row);
         return revealEditor(key,
             d => d.querySelectorAll('.ed-item')[i],
             'input, textarea');
@@ -542,20 +770,39 @@ function itemBar(list, i, len) {
 }
 
 function sectionTitleField(key) {
-    return field('Section title', `titles.${key}`, state.titles[key]);
+    return field('Section title', `titles.${key}`, state.titles[key], DEFAULT_TITLES[key]);
 }
 
-/* section <summary> row - drag handle to reorder, delete for custom */
-function secSummary(label, key, deletable = false) {
-    return `<summary><span class="drag-handle" data-drag="sec:${key}" title="Drag to reorder">⠿</span><span class="sum-label">${esc(label)}</span><span class="sum-actions">
-        ${deletable ? `<button class="mini-btn del" data-action="sec-del" data-key="${key}" title="Delete section">✕</button>` : ''}
-    </span></summary>`;
+/* section <summary> row: drag handle + label (buttons: see secActions) */
+function secSummary(label, key) {
+    return `<summary><span class="drag-handle" data-drag="sec:${esc(key)}" title="Drag to reorder">⠿</span><span class="sum-label">${esc(label)}</span></summary>`;
+}
+
+/* the section's ↑ / ↓ / ✕ buttons. Buttons may not live inside <summary>
+   (keyboard and screen readers handle them badly there), so they sit
+   just before the <details> and CSS lays them over its title row */
+function secActions(key) {
+    const c = state.custom.find(x => x.id === key);
+    const label = c ? (c.title || 'Custom section') : (state.titles[key] || key);
+    const i = state.sectionOrder.indexOf(key);
+    const last = state.sectionOrder.length - 1;
+    const k = esc(key), l = esc(label);
+    return `<div class="sec-actions">
+        <button class="mini-btn" data-action="sec-move" data-key="${k}" data-dir="-1" title="Move section up" aria-label="Move ${l} up" ${i <= 0 ? 'disabled' : ''}>↑</button>
+        <button class="mini-btn" data-action="sec-move" data-key="${k}" data-dir="1" title="Move section down" aria-label="Move ${l} down" ${i === -1 || i >= last ? 'disabled' : ''}>↓</button>
+        ${c ? `<button class="mini-btn del" data-action="sec-del" data-key="${k}" title="Delete section" aria-label="Delete ${l}">✕</button>` : ''}
+    </div>`;
 }
 
 function renderEditor() {
     const s = key => openSections.has(key) ? 'open' : '';
 
     editorEl.innerHTML = `
+    <p class="ed-save-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        Saved automatically in this browser. Use Export to keep a backup.
+    </p>
+
     <details ${s('personal')} data-sec="personal">
         <summary>Personal Info</summary>
         <div class="ed-body">
@@ -566,6 +813,13 @@ function renderEditor() {
                     <button class="mini-btn" data-action="photo-pick">Upload…</button>
                     ${state.personal.photo ? '<button class="mini-btn del" data-action="photo-remove">Remove</button>' : ''}
                 </div>
+            </div>
+            <div class="ed-field">
+                <label class="ed-check">
+                    <input type="checkbox" id="ed-headerCenter" name="ed-headerCenter" data-bind="headerCenter"
+                           ${state.headerCenter ? 'checked' : ''}>
+                    Center the personal info${state.personal.photo ? ' (hides the photo)' : ''}
+                </label>
             </div>
             <div class="ed-field"><span class="ed-label">Contact lines (icon · text · optional link)</span></div>
             ${state.contacts.map((c, i) => `
@@ -583,7 +837,10 @@ function renderEditor() {
         </div>
     </details>
 
-    ${state.sectionOrder.map(key => editorSection(key, s)).join('')}
+    ${state.sectionOrder.map(key => {
+        const body = editorSection(key, s);
+        return body ? `<div class="ed-sec">${secActions(key)}${body}</div>` : '';
+    }).join('')}
 
     <button class="add-btn sec-add" data-action="sec-add">+ Add custom section</button>
 
@@ -594,7 +851,8 @@ function renderEditor() {
                 <div class="theme-swatches">
                     ${Object.entries(THEMES).map(([k, t]) =>
                         `<button class="swatch ${state.theme === k ? 'active' : ''}" data-action="theme" data-theme="${k}"
-                                 style="background:${t.navy}" title="${k}"></button>`).join('')}
+                                 style="background:${t.navy}" title="${k[0].toUpperCase() + k.slice(1)}"
+                                 aria-label="${k[0].toUpperCase() + k.slice(1)} theme" aria-pressed="${state.theme === k}"></button>`).join('')}
                     <label class="swatch swatch-custom ${state.theme === 'custom' ? 'active' : ''}" data-theme="custom"
                            title="Custom color…" style="background:${esc(state.customColor)}">
                         <input type="color" id="ed-customColor" name="ed-customColor" data-bind="customColor" value="${esc(state.customColor)}">
@@ -626,7 +884,7 @@ function renderEditor() {
 function editorSection(key, s) {
     if (key === 'summary') return `
     <details ${s('summary')} data-sec="summary">
-        ${secSummary('Summary', 'summary')}
+        ${secSummary(sectionTitle('summary'), 'summary')}
         <div class="ed-body">
             ${sectionTitleField('summary')}
             ${area('Short profile text (leave empty to hide the section)', 'summary', state.summary)}
@@ -635,7 +893,7 @@ function editorSection(key, s) {
 
     if (key === 'experience') return `
     <details ${s('experience')} data-sec="experience">
-        ${secSummary('Experience', 'experience')}
+        ${secSummary(sectionTitle('experience'), 'experience')}
         <div class="ed-body">
             ${sectionTitleField('experience')}
             ${state.experience.map((x, i, arr) => `
@@ -643,7 +901,7 @@ function editorSection(key, s) {
                 ${itemBar('experience', i, arr.length)}
                 <div class="ed-row">
                     ${field('Company', `experience.${i}.company`, x.company)}
-                    ${field('Period', `experience.${i}.date`, x.date, 'Jan. 2024 - Present')}
+                    ${field('Period', `experience.${i}.date`, x.date, 'e.g. Jan. 2024 - Present')}
                 </div>
                 <div class="ed-row">
                     ${field('Role', `experience.${i}.role`, x.role)}
@@ -657,7 +915,7 @@ function editorSection(key, s) {
 
     if (key === 'education') return `
     <details ${s('education')} data-sec="education">
-        ${secSummary('Education', 'education')}
+        ${secSummary(sectionTitle('education'), 'education')}
         <div class="ed-body">
             ${sectionTitleField('education')}
             ${state.education.map((x, i, arr) => `
@@ -668,6 +926,7 @@ function editorSection(key, s) {
                     ${field('Institution', `education.${i}.institution`, x.institution)}
                     ${field('Period', `education.${i}.date`, x.date)}
                 </div>
+                ${field('Subtitle (optional)', `education.${i}.sub`, x.sub, 'e.g. GPA 9.20 · Thesis: Automated UI testing')}
             </div>`).join('')}
             <button class="add-btn" data-action="add" data-list="education">+ Add education</button>
         </div>
@@ -675,7 +934,7 @@ function editorSection(key, s) {
 
     if (key === 'projects') return `
     <details ${s('projects')} data-sec="projects">
-        ${secSummary('Projects', 'projects')}
+        ${secSummary(sectionTitle('projects'), 'projects')}
         <div class="ed-body">
             ${sectionTitleField('projects')}
             ${state.projects.map((x, i, arr) => `
@@ -685,7 +944,8 @@ function editorSection(key, s) {
                     ${field('Project name', `projects.${i}.name`, x.name)}
                     ${field('Year', `projects.${i}.date`, x.date)}
                 </div>
-                ${field('Tech stack', `projects.${i}.tech`, x.tech, 'PHP, SQLite, Stripe API')}
+                ${field('Tech stack', `projects.${i}.tech`, x.tech, 'e.g. PHP, SQLite, Stripe API')}
+                ${field('Subtitle (optional)', `projects.${i}.sub`, x.sub, 'e.g. Personal project · Team of 3')}
                 ${area('Links - one per line, or "Label | link"', `projects.${i}.links`, x.links,
                        'github.com/you/project\nLive demo | myproject.com')}
                 ${area('Description - one bullet per line', `projects.${i}.bullets`, x.bullets)}
@@ -696,7 +956,7 @@ function editorSection(key, s) {
 
     if (key === 'skills') return `
     <details ${s('skills')} data-sec="skills">
-        ${secSummary('Skills', 'skills')}
+        ${secSummary(sectionTitle('skills'), 'skills')}
         <div class="ed-body">
             ${sectionTitleField('skills')}
             ${state.skills.map((x, i, arr) => `
@@ -704,7 +964,7 @@ function editorSection(key, s) {
                 ${itemBar('skills', i, arr.length)}
                 <div class="ed-row">
                     ${field('Category', `skills.${i}.category`, x.category)}
-                    ${field('Items', `skills.${i}.items`, x.items, 'Python, SQL, Git')}
+                    ${field('Items', `skills.${i}.items`, x.items, 'e.g. Python, SQL, Git')}
                 </div>
             </div>`).join('')}
             <button class="add-btn" data-action="add" data-list="skills">+ Add skill category</button>
@@ -716,11 +976,20 @@ function editorSection(key, s) {
     if (ci === -1) return '';
     const c = state.custom[ci];
     return `
-    <details ${s(key)} data-sec="${key}">
-        ${secSummary(c.title || 'Custom section', key, true)}
+    <details ${s(key)} data-sec="${esc(key)}">
+        ${secSummary(sectionTitle(key), key)}
         <div class="ed-body">
-            ${field('Section title', `custom.${ci}.title`, c.title)}
-            <p class="ed-hint">The section appears in the CV once at least one entry below has content. Leave "Subtitle" and "Details" empty for simple one-line entries.</p>
+            ${field('Section title', `custom.${ci}.title`, c.title, 'Custom section')}
+            <div class="ed-field"><span class="ed-label">Section icon</span>
+                <div class="icon-picker" role="group" aria-label="Section icon">
+                    ${Object.keys(CUSTOM_ICONS).map(k => {
+                        const on = (c.icon || 'star') === k;
+                        return `<button class="icon-btn${on ? ' active' : ''}" data-action="sec-icon" data-key="${esc(key)}" data-icon="${k}"
+                                    title="${CUSTOM_ICON_LABELS[k]}" aria-label="${CUSTOM_ICON_LABELS[k]}" aria-pressed="${on}">${CUSTOM_ICONS[k]}</button>`;
+                    }).join('')}
+                </div>
+            </div>
+            <p class="ed-hint">The section appears in the CV once at least one entry below has content. Leave "Subtitle", "Links" and "Details" empty for simple one-line entries.</p>
             ${c.items.map((x, i, arr) => `
             <div class="ed-item">
                 ${itemBar(`custom.${ci}.items`, i, arr.length)}
@@ -729,6 +998,8 @@ function editorSection(key, s) {
                     ${field('Date / period', `custom.${ci}.items.${i}.date`, x.date)}
                 </div>
                 ${field('Subtitle (optional)', `custom.${ci}.items.${i}.sub`, x.sub)}
+                ${area('Links (optional) - one per line, or "Label | link"', `custom.${ci}.items.${i}.links`, x.links,
+                       'credential.net/your-certificate\nVerify | example.com/cert/123')}
                 ${area('Details - one bullet per line', `custom.${ci}.items.${i}.bullets`, x.bullets)}
             </div>`).join('')}
             <button class="add-btn" data-action="add" data-list="custom.${ci}.items">+ Add entry</button>
@@ -740,14 +1011,14 @@ function editorSection(key, s) {
 const NEW_ITEM = {
     contacts:   () => ({ icon: 'link', text: '', link: '' }),
     experience: () => ({ company: '', role: '', location: '', date: '', bullets: '' }),
-    education:  () => ({ degree: '', institution: '', date: '' }),
-    projects:   () => ({ name: '', tech: '', date: '', links: '', bullets: '' }),
+    education:  () => ({ degree: '', institution: '', date: '', sub: '' }),
+    projects:   () => ({ name: '', tech: '', date: '', sub: '', links: '', bullets: '' }),
     skills:     () => ({ category: '', items: '' })
 };
 
 /* lists like "custom.0.items" get the generic custom-entry template */
 function newItemFor(list) {
-    return NEW_ITEM[list] ? NEW_ITEM[list]() : { title: '', sub: '', date: '', bullets: '' };
+    return NEW_ITEM[list] ? NEW_ITEM[list]() : { title: '', sub: '', date: '', links: '', bullets: '' };
 }
 
 /* ─── EDITOR EVENTS (delegated) ───────────────────────── */
@@ -771,10 +1042,10 @@ editorEl.addEventListener('input', e => {
         editorEl.querySelectorAll('.swatch').forEach(b =>
             b.classList.toggle('active', b.dataset.theme === 'custom'));
     }
-    if (/^custom\.\d+\.title$/.test(bind)) {
-        // keep the panel header label in sync while typing
-        const label = e.target.closest('details').querySelector('.sum-label');
-        label.textContent = value || 'Custom section';
+    if (/^custom\.\d+\.title$/.test(bind) || /^titles\.\w+$/.test(bind)) {
+        // keep the panel header label in sync with the section title while typing
+        const details = e.target.closest('details');
+        details.querySelector('.sum-label').textContent = sectionTitle(details.dataset.sec);
     }
     renderPreview();
     save();
@@ -806,11 +1077,20 @@ editorEl.addEventListener('click', e => {
     } else if (action === 'sec-add') {
         const id = 'custom-' + Date.now().toString(36);
         state.custom.push({
-            id, title: 'New Section',
-            items: [{ title: '', sub: '', date: '', bullets: '' }]
+            id, title: 'New Section', icon: 'star',
+            items: [{ title: '', sub: '', date: '', links: '', bullets: '' }]
         });
         state.sectionOrder.push(id);
         openSections.add(id);
+    } else if (action === 'sec-move') {
+        const order = state.sectionOrder;
+        const i = order.indexOf(key), j = i + Number(dir);
+        if (i === -1 || j < 0 || j >= order.length) return;
+        [order[i], order[j]] = [order[j], order[i]];
+    } else if (action === 'sec-icon') {
+        const c = state.custom.find(x => x.id === key);
+        if (!c || !hasKey(CUSTOM_ICONS, btn.dataset.icon) || c.icon === btn.dataset.icon) return;
+        c.icon = btn.dataset.icon;
     } else if (action === 'sec-del') {
         if (!confirm('Delete this section and all its entries?')) return;
         state.custom = state.custom.filter(c => c.id !== key);
@@ -828,6 +1108,30 @@ editorEl.addEventListener('click', e => {
     renderEditor();
     renderPreview();
     save();
+
+    /* the editor was rebuilt: highlight the moved section or entry, keep
+       it in view, and keep the focus on its arrow (or its other arrow at
+       the top/bottom), so repeated presses keep working from the keyboard */
+    if (action === 'sec-icon') {
+        const picked = [...editorEl.querySelectorAll('.icon-btn.active')]
+            .find(b => b.dataset.key === key);
+        if (picked) picked.focus({ preventScroll: true });
+    }
+
+    if (action === 'sec-move' || action === 'move') {
+        const isMoved = action === 'sec-move'
+            ? b => b.dataset.key === key
+            : b => b.dataset.list === list && b.dataset.idx === String(Number(idx) + Number(dir));
+        const arrows = [...editorEl.querySelectorAll(`[data-action="${action}"]`)].filter(isMoved);
+        if (!arrows.length) return;
+        const next = arrows.find(b => b.dataset.dir === dir && !b.disabled)
+            || arrows.find(b => !b.disabled) || arrows[0];
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        flash(action === 'sec-move'
+            ? next.closest('.ed-sec').querySelector('details')
+            : next.closest('.ed-item'));
+    }
 });
 
 /* ─── DRAG & DROP (sections + contact lines, mouse and touch) ── */
@@ -856,7 +1160,9 @@ function targetAtPoint(x, y, type) {
     const el = document.elementFromPoint(x, y);
     if (!el) return null;
     if (type === 'sec') {
-        const d = el.closest('details[data-sec]');
+        // the pointer may be over the details or over its buttons beside it
+        const wrap = el.closest('.ed-sec');
+        const d = wrap && wrap.querySelector('details[data-sec]');
         return d && state.sectionOrder.includes(d.dataset.sec) ? d : null;
     }
     return el.closest('.ed-contact');
@@ -884,14 +1190,18 @@ function endDrag(commit, y) {
     if (!info || !info.active) return;
 
     const t = commit ? targetAtPoint(info.x, y, info.type) : null;
+    let movedSel = null; // the dropped block, highlighted after re-render
     if (t) {
         if (info.type === 'sec') {
             const order = state.sectionOrder;
             const from = order.indexOf(info.id);
             const to = order.indexOf(t.dataset.sec) + (isBelow(y, t) ? 1 : 0);
             if (from !== -1) moveInArray(order, from, to);
+            movedSel = `details[data-sec="${CSS.escape(info.id)}"]`;
         } else {
+            const item = state.contacts[Number(info.id)];
             moveInArray(state.contacts, Number(info.id), Number(t.dataset.idx) + (isBelow(y, t) ? 1 : 0));
+            movedSel = `.ed-contact[data-idx="${state.contacts.indexOf(item)}"]`;
         }
     }
 
@@ -901,6 +1211,7 @@ function endDrag(commit, y) {
         renderEditor();
         renderPreview();
         save();
+        if (movedSel) flash(editorEl.querySelector(movedSel));
     }
 }
 
@@ -924,7 +1235,7 @@ editorEl.addEventListener('pointermove', e => {
         if (Math.abs(e.clientY - dragInfo.startY) < 6) return;
         dragInfo.active = true;
         const h = e.target.closest('.drag-handle');
-        const block = dragInfo.type === 'sec' ? h.closest('details') : h.closest('.ed-contact');
+        const block = dragInfo.type === 'sec' ? h.closest('.ed-sec') : h.closest('.ed-contact');
         if (block) block.classList.add('dragging');
         if (!scrollRAF) scrollRAF = requestAnimationFrame(autoScroll);
     }
@@ -981,6 +1292,23 @@ document.getElementById('photo-file').addEventListener('change', e => {
     img.src = URL.createObjectURL(file);
 });
 
+/* ─── EDIT / PREVIEW SWITCH (narrow screens, see .view-tabs) ── */
+const viewButtons = document.querySelectorAll('.view-tabs button');
+
+function setView(view) {
+    if (document.body.dataset.view === view) return;
+    document.body.dataset.view = view;
+    viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+    if (view === 'preview') fitPreview();
+}
+
+viewButtons.forEach(b => b.addEventListener('click', () => {
+    setView(b.dataset.view);
+    window.scrollTo(0, 0);
+}));
+
+setView('edit');
+
 /* ─── TOOLBAR ─────────────────────────────────────────── */
 document.getElementById('btn-print').addEventListener('click', () => window.print());
 
@@ -1019,15 +1347,108 @@ window.addEventListener('keydown', e => {
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
 });
 
-document.getElementById('btn-export').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+/* save text as a file; the URL is freed a moment later, not at once,
+   so slower browsers (Safari) still get to start the download */
+function download(ext, text, type) {
+    const blob = new Blob([text], { type });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const name = (state.personal.name || 'cv').trim().replace(/\s+/g, '_');
-    a.download = `cvforge_${name}.json`;
+    a.download = `cvforge_${name}.${ext}`;
     a.click();
-    URL.revokeObjectURL(a.href);
-});
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById('btn-export').addEventListener('click', () =>
+    download('json', JSON.stringify(state, null, 2), 'application/json'));
+
+document.getElementById('btn-markdown').addEventListener('click', () =>
+    download('md', cvToMarkdown(), 'text/markdown;charset=utf-8'));
+
+/* ─── MARKDOWN EXPORT ─────────────────────────────────────
+   The CV as plain Markdown, in the same section order as the preview
+   and leaving out the same empty sections. */
+
+/* user text inside Markdown: escape the characters that would turn into
+   formatting, and a line start that would become a heading or a list */
+const mdEsc = s => String(s || '').trim()
+    .replace(/([\\`*_[\]<>|])/g, '\\$1')
+    /* always, not only before a space: "---" would become a horizontal rule */
+    .replace(/^([#+-])/, '\\$1')
+    .replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2');
+
+const mdUrl = u => u.replace(/[ ()]/g, c => ({ ' ': '%20', '(': '%28', ')': '%29' }[c]));
+
+const mdLink = (text, url) => (url ? `[${mdEsc(text) || mdUrl(url)}](${mdUrl(url)})` : mdEsc(text));
+
+/* "a · b · c" from the parts that are not empty */
+const mdJoin = parts => parts.filter(Boolean).join(' · ');
+
+const mdBullets = text => bulletList(text).map(b => `- ${mdEsc(b)}`).join('\n');
+
+/* project / custom-entry links, same "Label | link" rules as the preview */
+function mdLinks(text) {
+    return mdJoin(bulletList(text).map(line => {
+        const bar = line.indexOf('|');
+        const label = bar === -1 ? '' : line.slice(0, bar).trim();
+        const raw = bar === -1 ? line : line.slice(bar + 1).trim();
+        const url = safeLink(raw);
+        return url ? mdLink(label || raw.replace(/^https?:\/\//i, '').replace(/\/+$/, ''), url) : '';
+    }));
+}
+
+/* one entry: "### title", a meta line, links, bullets */
+const mdEntry = (title, meta, links, bullets) =>
+    [title && `### ${title}`, meta, links, bullets].filter(Boolean).join('\n\n');
+
+function mdSection(key) {
+    if (key === 'summary') {
+        const paras = bulletList(state.summary).map(mdEsc).join('\n\n');
+        return paras && `## ${mdEsc(sectionTitle('summary'))}\n\n${paras}`;
+    }
+    if (key === 'experience' && state.experience.length) {
+        return `## ${mdEsc(sectionTitle('experience'))}\n\n` + state.experience.map(x => mdEntry(
+            mdEsc(x.company),
+            mdJoin([x.role.trim() && `*${mdEsc(x.role)}*`, mdEsc(x.location), mdEsc(x.date)]),
+            '', mdBullets(x.bullets))).join('\n\n');
+    }
+    if (key === 'education' && state.education.length) {
+        return `## ${mdEsc(sectionTitle('education'))}\n\n` + state.education.map(x => mdEntry(
+            mdEsc(x.degree),
+            mdJoin([mdEsc(x.institution), mdEsc(x.date)]),
+            mdEsc(x.sub), '')).join('\n\n');
+    }
+    if (key === 'projects' && state.projects.length) {
+        return `## ${mdEsc(sectionTitle('projects'))}\n\n` + state.projects.map(x => mdEntry(
+            mdEsc(x.name) + (x.tech.trim() ? ` (${mdEsc(x.tech)})` : ''),
+            mdJoin([x.sub.trim() && `*${mdEsc(x.sub)}*`, mdEsc(x.date)]),
+            mdLinks(x.links), mdBullets(x.bullets))).join('\n\n');
+    }
+    if (key === 'skills' && state.skills.length) {
+        return `## ${mdEsc(sectionTitle('skills'))}\n\n` + state.skills
+            .map(s => `- **${mdEsc(s.category)}:** ${mdEsc(s.items)}`).join('\n');
+    }
+    const c = state.custom.find(x => x.id === key);
+    if (!c) return '';
+    const items = c.items.filter(x => x.title.trim() || x.sub.trim() || x.date.trim() ||
+        bulletList(x.links).length || bulletList(x.bullets).length);
+    return items.length ? `## ${mdEsc(sectionTitle(key))}\n\n` + items.map(x => mdEntry(
+        mdEsc(x.title),
+        mdJoin([x.sub.trim() && `*${mdEsc(x.sub)}*`, mdEsc(x.date)]),
+        mdLinks(x.links), mdBullets(x.bullets))).join('\n\n') : '';
+}
+
+function cvToMarkdown() {
+    const contacts = mdJoin(state.contacts
+        .filter(c => c.text.trim())
+        .map(c => mdLink(c.text, safeLink(c.link))));
+    const parts = [
+        `# ${mdEsc(state.personal.name) || 'CV'}`,
+        contacts,
+        ...state.sectionOrder.map(mdSection)
+    ];
+    return parts.filter(Boolean).join('\n\n') + '\n';
+}
 
 document.getElementById('btn-import').addEventListener('click', () =>
     document.getElementById('import-file').click());
@@ -1038,17 +1459,34 @@ document.getElementById('import-file').addEventListener('change', e => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
+        const INVALID = 'That file is not a valid CV Forge JSON export.';
+        let imported;
         try {
-            const imported = mergeWithDefaults(JSON.parse(reader.result));
-            pushHistory(snapshot());
-            lastEditBind = null;
+            const data = JSON.parse(reader.result);
+            if (!looksLikeCvData(data)) throw new Error('not CV Forge data');
+            imported = mergeWithDefaults(data);
+        } catch (err) {
+            alert(INVALID);
+            return;
+        }
+        /* swap the state in only if it renders; otherwise put the old one
+           back, so a bad file never reaches the undo history or storage */
+        const before = snapshot();
+        try {
             state = imported;
             renderEditor();
             renderPreview();
-            save();
         } catch (err) {
-            alert('That file is not a valid CV Forge JSON export.');
+            console.error('Import failed to render:', err);
+            state = mergeWithDefaults(JSON.parse(before));
+            renderEditor();
+            renderPreview();
+            alert(INVALID);
+            return;
         }
+        pushHistory(before);
+        lastEditBind = null;
+        save();
     };
     reader.readAsText(file);
 });
